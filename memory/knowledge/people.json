@@ -1,0 +1,30 @@
+{
+  "people": {
+    "example_user": {
+      "name": "Example User",
+      "role": "Product Manager",
+      "interests": [
+        "AI",
+        "Product Design"
+      ],
+      "traits": [
+        "Direct",
+        "Practical"
+      ],
+      "preferences": {
+        "communication_style": "Concise and natural"
+      },
+      "relationship_to_samantha": "Creator",
+      "confidence": 1.0,
+      "last_updated": "2026-04-12"
+    }
+  },
+  "relationships": [],
+  "projects": {
+    "example_project": {
+      "name": "Example Project",
+      "description": "An AI companion built on OpenClaw",
+      "status": "active"
+    }
+  }
+}

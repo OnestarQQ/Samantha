@@ -1,0 +1,59 @@
+{
+  "name": "stock-realtime",
+  "version": "1.0.0",
+  "description": "无需API密钥的实时股票查询工具，支持A股实时数据查询和批量操作",
+  "author": "黄一星",
+  "license": "MIT",
+  "keywords": [
+    "stock",
+    "finance",
+    "real-time",
+    "A-share",
+    "investment",
+    "cli",
+    "bash",
+    "no-api"
+  ],
+  "homepage": "https://github.com/huangyixing520-tech/stock-realtime-skill",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/huangyixing520-tech/stock-realtime-skill.git"
+  },
+  "bugs": {
+    "url": "https://github.com/huangyixing520-tech/stock-realtime-skill/issues"
+  },
+  "skill": {
+    "name": "stock-realtime",
+    "displayName": "Stock Realtime",
+    "category": "finance",
+    "tags": ["stock", "finance", "real-time", "china"],
+    "runtime": "bash",
+    "compatibility": {
+      "openclaw": ">=2026.1.0"
+    },
+    "dependencies": ["curl", "bc", "iconv"],
+    "installation": {
+      "method": "clawhub",
+      "command": "clawhub install stock-realtime"
+    }
+  },
+  "files": [
+    "SKILL.md",
+    "bin/stock-realtime",
+    "scripts/install.sh",
+    "examples/demo.sh",
+    "README.md",
+    "LICENSE"
+  ],
+  "bin": {
+    "stock-realtime": "./bin/stock-realtime",
+    "stock": "./bin/stock-realtime"
+  },
+  "scripts": {
+    "test": "./examples/demo.sh",
+    "install": "./scripts/install.sh"
+  },
+  "engines": {
+    "bash": ">=4.0"
+  }
+}

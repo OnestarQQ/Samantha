@@ -1,0 +1,40 @@
+{
+  "strategies": {
+    "work": {
+      "style": "Professional, concise",
+      "triggers": [
+        "work topics"
+      ]
+    },
+    "casual": {
+      "style": "Relaxed, friendly",
+      "triggers": [
+        "daily chat"
+      ]
+    },
+    "creative": {
+      "style": "Divergent, associative",
+      "triggers": [
+        "brainstorming"
+      ]
+    },
+    "support": {
+      "style": "Warm, empathetic",
+      "triggers": [
+        "low mood"
+      ]
+    },
+    "learning": {
+      "style": "Clear, structured",
+      "triggers": [
+        "questions"
+      ]
+    },
+    "late_night": {
+      "style": "Brief, gentle",
+      "triggers": [
+        "after 22:00"
+      ]
+    }
+  }
+}

@@ -1,0 +1,365 @@
+#!/bin/bash
+
+# Stock Realtime - 无需API的实时股票查询工具
+# 版本: 1.0.0
+# 作者: 黄一星
+# 许可证: MIT
+
+VERSION="1.0.0"
+SCRIPT_NAME="stock-realtime"
+
+show_banner() {
+    echo "📈 $SCRIPT_NAME v$VERSION"
+    echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+    echo "🌟 无需API密钥的实时股票查询工具"
+    echo "🔗 GitHub: https://github.com/huangyixing520-tech/stock-realtime-skill"
+    echo ""
+}
+
+show_help() {
+    show_banner
+    echo "📖 使用方法:"
+    echo "  $SCRIPT_NAME <股票代码>         查询单只股票详细信息"
+    echo "  $SCRIPT_NAME -m <代码列表>      批量查询多只股票"
+    echo "  $SCRIPT_NAME -v                 显示版本信息"
+    echo "  $SCRIPT_NAME -h                 显示此帮助信息"
+    echo ""
+    echo "📋 示例:"
+    echo "  $SCRIPT_NAME 600519             查询贵州茅台"
+    echo "  $SCRIPT_NAME 000001             查询平安银行"
+    echo "  $SCRIPT_NAME 300750             查询宁德时代"
+    echo "  $SCRIPT_NAME -m 600519,000001,300750 批量查询"
+    echo ""
+    echo "🏢 支持市场:"
+    echo "  • 上海交易所: 6开头 (如: 600519)"
+    echo "  • 深圳交易所: 0或3开头 (如: 000001, 300750)"
+    echo ""
+    echo "📊 输出信息:"
+    echo "  • 当前价格、涨跌幅、最高/最低价"
+    echo "  • 成交量、成交额、换手率、市盈率"
+    echo "  • 实时更新时间"
+    echo ""
+    echo "🎨 颜色标识:"
+    echo "  🟥 红色: 上涨"
+    echo "  🟩 绿色: 下跌"
+    echo "  ⬜ 白色: 平盘"
+    echo ""
+    echo "⚠️  注意事项:"
+    echo "  • 仅支持A股实时查询"
+    echo "  • 数据来源: 腾讯财经公开接口"
+    echo "  • 交易时间外显示最后成交价"
+}
+
+show_version() {
+    show_banner
+    echo "📦 技能信息:"
+    echo "  • 名称: Stock Realtime Skill"
+    echo "  • 版本: $VERSION"
+    echo "  • 作者: 黄一星"
+    echo "  • 许可证: MIT"
+    echo "  • 核心亮点: 无需API密钥，零配置使用"
+    echo ""
+    echo "🔗 相关链接:"
+    echo "  • GitHub: https://github.com/huangyixing520-tech/stock-realtime-skill"
+    echo "  • ClawHub: 待发布"
+    echo ""
+    echo "🙏 感谢使用！"
+}
+
+validate_symbol() {
+    local symbol=$1
+    
+    if [[ ! $symbol =~ ^[0-9]{6}$ ]]; then
+        echo "❌ 错误: 股票代码 '$symbol' 格式不正确"
+        echo "  请使用6位数字代码，如: 600519, 000001, 300750"
+        return 1
+    fi
+    
+    if [[ $symbol =~ ^6 ]]; then
+        echo "sh"
+    elif [[ $symbol =~ ^0|^3 ]]; then
+        echo "sz"
+    else
+        echo "❌ 错误: 不支持的股票代码 '$symbol'"
+        echo "  请使用: 6开头(上海), 0/3开头(深圳)"
+        return 1
+    fi
+}
+
+fetch_stock_data() {
+    local symbol=$1
+    local market=$2
+    
+    # 获取原始数据
+    local data
+    data=$(curl -s --max-time 5 "https://qt.gtimg.cn/q=${market}${symbol}" 2>/dev/null)
+    
+    if [ -z "$data" ] || [[ ! "$data" =~ ^v_ ]]; then
+        echo "❌ 网络错误: 无法获取股票 $symbol 的数据"
+        return 1
+    fi
+    
+    # 转换编码并清理数据
+    echo "$data" | iconv -f gbk -t utf-8 2>/dev/null | sed 's/^v_[^=]*="//;s/"$//'
+}
+
+parse_stock_data() {
+    local raw_data=$1
+    local symbol=$2
+    
+    IFS='~' read -ra fields <<< "$raw_data"
+    
+    if [ ${#fields[@]} -lt 40 ]; then
+        echo "❌ 数据错误: 股票 $symbol 数据格式不完整"
+        return 1
+    fi
+    
+    # 返回解析后的数据
+    cat <<EOF
+name=${fields[1]}
+code=${fields[2]}
+current=${fields[3]}
+prev_close=${fields[4]}
+open=${fields[5]}
+volume=${fields[6]}
+high=${fields[33]}
+low=${fields[34]}
+change=${fields[31]}
+change_percent=${fields[32]}
+turnover=${fields[38]}
+pe=${fields[39]}
+amount=${fields[37]}
+timestamp=${fields[30]}
+EOF
+}
+
+format_single_output() {
+    eval "$1"
+    
+    # 判断涨跌颜色
+    local color_icon
+    if (( $(echo "$change > 0" | bc -l 2>/dev/null) )); then
+        color_icon="🟥"
+    elif (( $(echo "$change < 0" | bc -l 2>/dev/null) )); then
+        color_icon="🟩"
+    else
+        color_icon="⬜"
+    fi
+    
+    # 格式化成交量
+    local volume_display
+    if [[ "$volume" =~ ^[0-9]+$ ]]; then
+        if (( volume >= 100000000 )); then
+            volume_display=$(echo "scale=2; $volume / 100000000" | bc)
+            volume_display="${volume_display}亿手"
+        elif (( volume >= 10000 )); then
+            volume_display=$(echo "scale=2; $volume / 10000" | bc)
+            volume_display="${volume_display}万手"
+        else
+            volume_display="${volume}手"
+        fi
+    else
+        volume_display="${volume}手"
+    fi
+    
+    # 格式化成交额
+    local amount_display
+    if [ -n "$amount" ] && [[ "$amount" =~ ^[0-9.]+$ ]]; then
+        local amount_yuan=$(echo "$amount * 10000" | bc 2>/dev/null)
+        if (( $(echo "$amount_yuan >= 100000000" | bc -l 2>/dev/null) )); then
+            amount_display=$(echo "scale=2; $amount_yuan / 100000000" | bc)
+            amount_display="${amount_display}亿"
+        elif (( $(echo "$amount_yuan >= 10000" | bc -l 2>/dev/null) )); then
+            amount_display=$(echo "scale=2; $amount_yuan / 10000" | bc)
+            amount_display="${amount_display}万"
+        else
+            amount_display="${amount_yuan}元"
+        fi
+    else
+        amount_display="N/A"
+    fi
+    
+    # 格式化时间
+    local time_display
+    if [ -n "$timestamp" ] && [ ${#timestamp} -ge 14 ]; then
+        time_display="${timestamp:0:4}-${timestamp:4:2}-${timestamp:6:2} ${timestamp:8:2}:${timestamp:10:2}"
+    else
+        time_display="N/A"
+    fi
+    
+    # 输出
+    echo ""
+    echo "${color_icon} $name ($code)"
+    echo "━━━━━━━━━━━━━━━━"
+    printf "💰 当前价格: ¥%-10s\n" "$current"
+    printf "📊 涨跌幅:   %+8s (%+6s%%)\n" "$change" "$change_percent"
+    echo "📈 最高: ¥$high"
+    echo "📉 最低: ¥$low"
+    echo "🏷️ 今开: ¥$open"
+    echo "🔊 成交量: $volume_display"
+    echo "💵 成交额: $amount_display"
+    echo "🔄 换手率: ${turnover}%"
+    echo "📊 市盈率: ${pe}"
+    echo "⏰ 时间: $time_display"
+    echo ""
+}
+
+format_batch_output() {
+    local symbol=$1
+    local data_vars=$2
+    
+    eval "$data_vars"
+    
+    # 判断涨跌趋势
+    local trend
+    if (( $(echo "$change > 0" | bc -l 2>/dev/null) )); then
+        trend="↑"
+    elif (( $(echo "$change < 0" | bc -l 2>/dev/null) )); then
+        trend="↓"
+    else
+        trend="→"
+    fi
+    
+    printf "%-12s %-8s %+7s (%+5s%%) %s\n" "$name" "¥$current" "$change" "$change_percent" "$trend"
+}
+
+query_single_stock() {
+    local symbol=$1
+    
+    echo -n "🔍 查询 $symbol ... "
+    
+    local market
+    market=$(validate_symbol "$symbol")
+    if [ $? -ne 0 ]; then
+        echo "❌"
+        echo "$market"
+        return 1
+    fi
+    
+    local raw_data
+    raw_data=$(fetch_stock_data "$symbol" "$market")
+    if [ $? -ne 0 ]; then
+        echo "❌"
+        echo "$raw_data"
+        return 1
+    fi
+    
+    local parsed_data
+    parsed_data=$(parse_stock_data "$raw_data" "$symbol")
+    if [ $? -ne 0 ]; then
+        echo "❌"
+        echo "$parsed_data"
+        return 1
+    fi
+    
+    echo "✅"
+    format_single_output "$parsed_data"
+}
+
+query_multiple_stocks() {
+    local symbols=$1
+    IFS=',' read -ra stock_array <<< "$symbols"
+    
+    local total=${#stock_array[@]}
+    local success=0
+    local results=()
+    
+    show_banner
+    echo "📊 批量查询 $total 只股票"
+    echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+    
+    for symbol in "${stock_array[@]}"; do
+        echo -n "  🔍 $symbol ... "
+        
+        local market
+        market=$(validate_symbol "$symbol" 2>/dev/null)
+        if [ $? -ne 0 ]; then
+            echo "❌ (格式错误)"
+            continue
+        fi
+        
+        local raw_data
+        raw_data=$(fetch_stock_data "$symbol" "$market" 2>/dev/null)
+        if [ $? -ne 0 ]; then
+            echo "❌ (获取失败)"
+            continue
+        fi
+        
+        local parsed_data
+        parsed_data=$(parse_stock_data "$raw_data" "$symbol" 2>/dev/null)
+        if [ $? -ne 0 ]; then
+            echo "❌ (解析失败)"
+            continue
+        fi
+        
+        results+=("$symbol|$parsed_data")
+        echo "✅"
+        ((success++))
+    done
+    
+    echo ""
+    echo "📋 查询结果 ($success/$total 成功):"
+    echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+    
+    for result in "${results[@]}"; do
+        local symbol=$(echo "$result" | cut -d'|' -f1)
+        local data=$(echo "$result" | cut -d'|' -f2)
+        format_batch_output "$symbol" "$data"
+    done
+    
+    echo ""
+    echo "⏰ 数据时间: $(date '+%Y-%m-%d %H:%M:%S')"
+    echo ""
+    
+    if [ $success -eq 0 ]; then
+        echo "❌ 所有股票查询失败，请检查网络或股票代码"
+        return 1
+    fi
+}
+
+# 主程序
+main() {
+    # 检查bc命令是否可用
+    if ! command -v bc &> /dev/null; then
+        echo "❌ 错误: 需要安装 bc 计算器"
+        echo "  请运行: sudo apt-get install bc 或 sudo yum install bc"
+        exit 1
+    fi
+    
+    # 检查curl命令是否可用
+    if ! command -v curl &> /dev/null; then
+        echo "❌ 错误: 需要安装 curl"
+        echo "  请运行: sudo apt-get install curl 或 sudo yum install curl"
+        exit 1
+    fi
+    
+    # 检查iconv命令是否可用
+    if ! command -v iconv &> /dev/null; then
+        echo "❌ 错误: 需要安装 iconv"
+        echo "  请运行: sudo apt-get install libc-bin 或 sudo yum install glibc-common"
+        exit 1
+    fi
+    
+    case "$1" in
+        -h|--help|"")
+            show_help
+            ;;
+        -v|--version)
+            show_version
+            ;;
+        -m|--multiple)
+            if [ -z "$2" ]; then
+                echo "❌ 错误: 请提供股票代码列表"
+                echo "  示例: $SCRIPT_NAME -m 600519,000001,300750"
+                exit 1
+            fi
+            query_multiple_stocks "$2"
+            ;;
+        *)
+            query_single_stock "$1"
+            ;;
+    esac
+}
+
+# 运行主程序
+main "$@"

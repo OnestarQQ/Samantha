@@ -1,0 +1,16 @@
+{
+  "user_id": "example",
+  "personality": {
+    "big_five": {
+      "openness": "high",
+      "conscientiousness": "high"
+    },
+    "communication_style": "concise, direct"
+  },
+  "values": [
+    "efficiency",
+    "innovation"
+  ],
+  "relationship_stage": "familiar",
+  "growth_log": []
+}
