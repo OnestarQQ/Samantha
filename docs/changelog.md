@@ -34,3 +34,21 @@
 - 📰 个性化早报系统
 - 🌱 自我进化系统
 - 📈 实时股票查询
+
+### v2.1.0 (2026-04-13)
+
+#### 自我反思与进化
+- 🔍 诚实自检：发现12项能力中只有3项真正在跑，其余待验证
+- 📝 SOUL.md 重构：加入 Self-Evolution 板块和7条永久原则
+- 🏗️ 三文件分工明确：SOUL.md(价值观) / MEMORY.md(事实+教训) / AGENTS.md(操作规范)
+
+#### 记忆系统激活
+- ✅ user_model.json 填入真实用户画像和决策模式
+- ✅ emotion_history.json 开始记录真实情绪数据
+- ✅ tasks.json 开始追踪真实待办
+- ✅ people.json 更新为6人+5条关系的真实图谱
+
+#### 修复
+- 🔧 Cron 403 报错修复（Dreaming 改 isolated session）
+- 🔧 图片处理：确认 read 工具可看图，image 工具在当前 provider 下不可用
+- 🔧 所有 Cron prompts 调整：加入闲聊意识、自检机制、关系评估
